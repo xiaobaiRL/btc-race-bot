@@ -7,6 +7,7 @@ stop-loss around the average entry price, a time stop, and a rally-fade exit
 (sell when the trailing 30-bar return reaches +0.5%: strength fades in this
 market). Pure function of the bars seen: no clock, no randomness, no
 environment reads. All price comparisons are done in integer price units.
+Strategy: sniper mean reversion. Stays in cash and buys cbBTC only after a sharp drop of 0.8% or more over 15 or 30 minutes. Exits on a trailing stop, take-profit, stop-loss, rally fade or time stop. Deterministic: a pure function of the bars seen.
 """
 
 import os
@@ -78,9 +79,9 @@ class Bot:
             )
             exit_now = (
                 close * 10000 <= self.peak_close * TRAIL
+                or self.bars_held >= TIME_STOP
                 or close * 10000 >= entry_price * TAKE_PROFIT
                 or close * 10000 <= entry_price * STOP_LOSS
-                or self.bars_held >= TIME_STOP
                 or close * 10000 >= self.closes[-31] * FADE
             )
             if exit_now:
@@ -104,7 +105,7 @@ class Bot:
             close * 10000 <= self.closes[-16] * ENTRY_DROP_15
             or close * 10000 <= self.closes[-31] * ENTRY_DROP_30
         ):
-            notional = state.cash * SIZE_PCT // 100
+            notional = (state.cash * SIZE_PCT) // 100
             room = state.weight_room(SYMBOL)
             if notional > room:
                 notional = room
